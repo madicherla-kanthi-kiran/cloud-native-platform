@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+.env
+k8s/secret.yaml
+terraform/.terraform/
+terraform/*.tfstate*

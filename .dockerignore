@@ -1,0 +1,10 @@
+.git
+.github
+__pycache__
+.pytest_cache
+tests
+docs
+helm
+terraform
+k8s
+*.md
