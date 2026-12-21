@@ -1,5 +1,6 @@
 # Cloud Native Platform
 
+[![CI](https://github.com/madicherla-kanthi-kiran/cloud-native-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/madicherla-kanthi-kiran/cloud-native-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 A small FastAPI service packaged the way it would run in production:
 Docker, Docker Compose with PostgreSQL and Redis, Kubernetes manifests,
 a Helm chart, Terraform for the AWS data layer, SQL migrations, CI, and
