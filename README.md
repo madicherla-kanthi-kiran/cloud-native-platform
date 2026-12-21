@@ -52,7 +52,7 @@ client -> Ingress (nginx) -> Service -> Deployment (3-12 pods, HPA)
 
 ```bash
 pip install -r requirements-dev.txt
-make test          # 27 tests
+make test          # 33 tests
 make run           # http://localhost:8000/docs
 docker compose up --build   # api + postgres + redis
 kubectl apply -k k8s/       # needs a cluster and the secret filled in
@@ -63,7 +63,7 @@ helm install platform helm/cloud-native-platform
 
 Measured 21 December 2026, Python 3.12, single machine:
 
-- Tests: **20 passed** (API lifecycle, validation including blank
+- Tests: **33 passed** (API lifecycle, validation including blank
   names, metrics format, store concurrency, and manifest checks:
   probes, resources, HPA bounds, ingress routing, Compose
   healthchecks, migration order).
@@ -126,3 +126,9 @@ docs/           architecture, failure modes and operations notes
 ```
 
 MIT License. Built by Madicherla Kanthi Kiran.
+
+## Free-tier profile
+
+Settings and checks for running on zero-cost hosting (one small
+instance, bounded cache, ETag/304 support) — see
+[docs/FREE_TIER.md](docs/FREE_TIER.md).
