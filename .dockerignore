@@ -8,3 +8,6 @@ helm
 terraform
 k8s
 *.md
+.env
+.env.*
+!.env.example
