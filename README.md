@@ -1,5 +1,7 @@
 # Cloud Native Platform
 
+[![CI](https://github.com/madicherla-kanthi-kiran/cloud-native-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/madicherla-kanthi-kiran/cloud-native-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A small FastAPI service packaged the way it would run in production:
 Docker, Docker Compose with PostgreSQL and Redis, Kubernetes manifests,
 a Helm chart, Terraform for the AWS data layer, SQL migrations, CI, and
@@ -16,6 +18,16 @@ alert on, and a rollback path. This project wires those pieces around
 a small CRUD API so each one can be read, tested and checked in CI.
 
 ## Architecture
+
+```mermaid
+flowchart LR
+    Client --> Ingress --> Service --> Pods[Deployment pods, HPA 3-12]
+    Pods --> API[FastAPI: /health /ready /metrics /api/v1/items]
+    API --> PG[(PostgreSQL)]
+    API --> Redis[(Redis cache / counters)]
+    Helm[Helm chart] -.-> Pods
+    Terraform -.-> PG
+```
 
 ```
 client -> Ingress (nginx) -> Service -> Deployment (3-12 pods, HPA)
