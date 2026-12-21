@@ -1,0 +1,6 @@
+# Tool configuration only. Runtime dependencies live in
+# requirements.txt / requirements-dev.txt; the service is run from
+# source (uvicorn app.main:app), not installed as a package.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

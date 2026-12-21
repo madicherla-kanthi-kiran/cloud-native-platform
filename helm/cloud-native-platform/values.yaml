@@ -1,6 +1,6 @@
 replicaCount: 3
 image:
-  repository: ghcr.io/rockingkanthi12345-cell/cloud-native-platform
+  repository: ghcr.io/madicherla-kanthi-kiran/cloud-native-platform
   tag: "0.1.0"
   pullPolicy: IfNotPresent
 service:

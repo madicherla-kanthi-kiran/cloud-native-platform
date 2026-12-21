@@ -3,7 +3,7 @@ import uuid
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from . import __version__
 from .config import settings
@@ -18,6 +18,16 @@ metrics = Metrics()
 class ItemIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     quantity: int = Field(default=1, ge=0, le=1_000_000)
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        # "   " passes min_length but is not a name; store the trimmed
+        # value so reads never return padding the caller did not mean.
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("name must not be blank")
+        return trimmed
 
 
 @app.middleware("http")
@@ -53,7 +63,7 @@ def prometheus_metrics():
 
 @app.post("/api/v1/items", status_code=201)
 def create_item(payload: ItemIn):
-    return store.create(payload.name.strip(), payload.quantity)
+    return store.create(payload.name, payload.quantity)
 
 
 @app.get("/api/v1/items")

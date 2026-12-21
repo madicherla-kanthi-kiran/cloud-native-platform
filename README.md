@@ -6,6 +6,15 @@ a Helm chart, Terraform for the AWS data layer, SQL migrations, CI, and
 Prometheus-style metrics. The application code stays deliberately small;
 the point of the project is the platform around it.
 
+## Problem
+
+A service that only runs on a laptop is not done. Production needs
+probes that do not restart healthy pods during a database outage,
+scaling with a floor and a ceiling, secrets kept out of git and out
+of the image, migrations that apply in order, metrics an operator can
+alert on, and a rollback path. This project wires those pieces around
+a small CRUD API so each one can be read, tested and checked in CI.
+
 ## Architecture
 
 ```
@@ -38,32 +47,34 @@ client -> Ingress (nginx) -> Service -> Deployment (3-12 pods, HPA)
   test suite needs no external services. Schema lives in
   `db/migrations/` and is applied by Compose on first boot.
 
-## Run it
+## Quickstart
 
 ```bash
 pip install -r requirements-dev.txt
-make test          # 12 tests
+make test          # 20 tests
 make run           # http://localhost:8000/docs
 docker compose up --build   # api + postgres + redis
 kubectl apply -k k8s/       # needs a cluster and the secret filled in
 helm install platform helm/cloud-native-platform
 ```
 
-## Measured locally
+## Benchmarks (measured)
 
-- Tests: **12 passed** (API lifecycle, validation, metrics format, and
-  manifest checks: probes, resources, HPA bounds, ingress routing,
-  Compose healthchecks, migration order).
+Measured 21 December 2026, Python 3.12, single machine:
+
+- Tests: **20 passed** (API lifecycle, validation including blank
+  names, metrics format, store concurrency, and manifest checks:
+  probes, resources, HPA bounds, ingress routing, Compose
+  healthchecks, migration order).
 - YAML validation: **13 files** parsed clean (`scripts/validate_manifests.py`).
-- Helm: `helm lint` clean, template renders ConfigMap, Service,
-  Deployment, HPA and Ingress.
-- Terraform: `terraform fmt -check` clean.
-- Benchmark (in-process, not network): 1,000 health requests at
-  **263 req/s, 3.80 ms/req** on the development machine.
+- Benchmark (in-process, not network): 1,000 health requests in
+  3.77 s = **266 req/s, 3.77 ms/req** (`scripts/benchmark.py`).
 
-Not verified here: no Kubernetes cluster or Docker daemon was available
-in the build environment, so `kubectl apply` and `docker build` run in
-CI instead of being claimed as checked locally.
+Not re-verified on that date: no Kubernetes cluster, Docker daemon,
+Helm or Terraform binary was available in the environment, so
+`kubectl apply`, `docker build`, `helm lint` and `terraform fmt` are
+not claimed as checked locally. CI runs the tests, the YAML
+validation and the Docker build on every push.
 
 ## Trade-offs
 
@@ -90,6 +101,16 @@ CI instead of being claimed as checked locally.
 - **Secret committed by mistake**: `k8s/secret.yaml` is gitignored and
   only `secret.example.yaml` with placeholder values is in the repo.
 
+## Configuration
+
+Environment variables only; nothing is baked into the image.
+`.env.example` lists every variable with local-development values:
+`SERVICE_NAME`, `ENVIRONMENT`, `DATABASE_URL`, `REDIS_URL`,
+`LOG_LEVEL` and `PORT`. In Kubernetes the plain values come from a
+ConfigMap and the connection strings from a Secret — see
+[SECURITY.md](SECURITY.md). Copy `.env.example` to `.env` for local
+runs; `.env` is gitignored.
+
 ## Layout
 
 ```
@@ -100,7 +121,7 @@ k8s/            namespace, config, deployment, service, ingress, HPA, PDB
 helm/           chart with the same objects, templated
 terraform/      VPC, private subnets, RDS PostgreSQL, ElastiCache Redis
 .github/        CI: tests, YAML validation, Docker build
-docs/           architecture and operations notes
+docs/           architecture, failure modes and operations notes
 ```
 
 MIT License. Built by Madicherla Kanthi Kiran.
