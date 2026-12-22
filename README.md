@@ -43,6 +43,11 @@ client -> Ingress (nginx) -> Service -> Deployment (3-12 pods, HPA)
 - **Security defaults**: non-root user (uid 10001), read-only root
   filesystem, all Linux capabilities dropped, `no-new-privileges` in
   Compose, encrypted RDS storage, data tier reachable only inside the VPC.
+- **Safe retries**: `POST /api/v1/items` honours an
+  `Idempotency-Key` header — an identical retry replays the original
+  response instead of creating a duplicate, and reusing a key with a
+  different payload is a `409`. See
+  [docs/IDEMPOTENCY.md](docs/IDEMPOTENCY.md).
 - **Local store**: tests and local runs use a thread-safe in-memory
   repository behind the same interface the PostgreSQL layer uses, so the
   test suite needs no external services. Schema lives in
@@ -52,7 +57,7 @@ client -> Ingress (nginx) -> Service -> Deployment (3-12 pods, HPA)
 
 ```bash
 pip install -r requirements-dev.txt
-make test          # 33 tests
+make test          # 45 tests
 make run           # http://localhost:8000/docs
 docker compose up --build   # api + postgres + redis
 kubectl apply -k k8s/       # needs a cluster and the secret filled in
@@ -61,12 +66,14 @@ helm install platform helm/cloud-native-platform
 
 ## Benchmarks (measured)
 
-Measured 21 December 2026, Python 3.12, single machine:
+Measured 21 December 2026, Python 3.12, single machine
+(test count re-measured 22 December 2026):
 
-- Tests: **33 passed** (API lifecycle, validation including blank
-  names, metrics format, store concurrency, and manifest checks:
-  probes, resources, HPA bounds, ingress routing, Compose
-  healthchecks, migration order).
+- Tests: **45 passed** (API lifecycle, validation including blank
+  names, metrics format, store concurrency, pagination and rate
+  limiting, idempotency-key replay/conflict/TTL/concurrency, and
+  manifest checks: probes, resources, HPA bounds, ingress routing,
+  Compose healthchecks, migration order).
 - YAML validation: **13 files** parsed clean (`scripts/validate_manifests.py`).
 - Benchmark (in-process, not network): 1,000 health requests in
   3.77 s = **266 req/s, 3.77 ms/req** (`scripts/benchmark.py`).
@@ -107,7 +114,9 @@ validation and the Docker build on every push.
 Environment variables only; nothing is baked into the image.
 `.env.example` lists every variable with local-development values:
 `SERVICE_NAME`, `ENVIRONMENT`, `DATABASE_URL`, `REDIS_URL`,
-`LOG_LEVEL` and `PORT`. In Kubernetes the plain values come from a
+`LOG_LEVEL`, `PORT`, `RATE_LIMIT_CAPACITY`,
+`RATE_LIMIT_REFILL_PER_SECOND`, `IDEMPOTENCY_TTL_SECONDS` and
+`IDEMPOTENCY_MAX_ENTRIES`. In Kubernetes the plain values come from a
 ConfigMap and the connection strings from a Secret — see
 [SECURITY.md](SECURITY.md). Copy `.env.example` to `.env` for local
 runs; `.env` is gitignored.
@@ -132,3 +141,4 @@ MIT License. Built by Madicherla Kanthi Kiran.
 Settings and checks for running on zero-cost hosting (one small
 instance, bounded cache, ETag/304 support) — see
 [docs/FREE_TIER.md](docs/FREE_TIER.md).
+

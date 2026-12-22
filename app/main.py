@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import __version__
 from .config import settings
+from .idempotency import IdempotencyConflict, IdempotencyStore, fingerprint
 from .metrics import Metrics
 from .ratelimit import RateLimiter
 from .store import ItemStore
@@ -16,6 +17,8 @@ store = ItemStore()
 metrics = Metrics()
 limiter = RateLimiter(settings.rate_limit_capacity,
                       settings.rate_limit_refill_per_second)
+idempotency = IdempotencyStore(settings.idempotency_ttl_seconds,
+                               settings.idempotency_max_entries)
 
 
 class ItemIn(BaseModel):
@@ -81,8 +84,36 @@ def prometheus_metrics():
 
 
 @app.post("/api/v1/items", status_code=201)
-def create_item(payload: ItemIn):
-    return store.create(payload.name, payload.quantity)
+def create_item(payload: ItemIn, request: Request):
+    """Create an item; honour ``Idempotency-Key`` for safe retries.
+
+    Same key + same payload replays the original 201 response (with
+    ``Idempotency-Replayed: true``) instead of creating a duplicate.
+    Same key + different payload is a 409: the client reused a key
+    for a different operation. No header keeps the old behaviour.
+    """
+    key = request.headers.get("Idempotency-Key")
+    if key is None:
+        return store.create(payload.name, payload.quantity)
+    key = key.strip()
+    if not key or len(key) > 128 or any(c.isspace() for c in key):
+        raise HTTPException(
+            status_code=422,
+            detail="Idempotency-Key must be 1..128 chars, no whitespace")
+    try:
+        item, replayed = idempotency.execute(
+            key,
+            fingerprint({"name": payload.name,
+                         "quantity": payload.quantity}),
+            lambda: store.create(payload.name, payload.quantity),
+        )
+    except IdempotencyConflict:
+        raise HTTPException(
+            status_code=409,
+            detail="Idempotency-Key already used with a different payload")
+    return JSONResponse(
+        status_code=201, content=item,
+        headers={"Idempotency-Replayed": "true" if replayed else "false"})
 
 
 @app.get("/api/v1/items")

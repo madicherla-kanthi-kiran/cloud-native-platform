@@ -4,6 +4,13 @@
 
 ### Added
 
+- `Idempotency-Key` support on `POST /api/v1/items`: identical
+  retries replay the original response (`Idempotency-Replayed: true`)
+  instead of creating duplicates; key reuse with a different payload
+  is a `409`; TTL and entry cap via `IDEMPOTENCY_TTL_SECONDS` /
+  `IDEMPOTENCY_MAX_ENTRIES`. In-process store with the production
+  PostgreSQL/Redis swap documented in `docs/IDEMPOTENCY.md`.
+  8 new tests (45 total).
 - `SECURITY.md` and `CONTRIBUTING.md`.
 - `docs/FAILURE_MODES.md`; `docs/ARCHITECTURE.md` expanded to cover
   probes, scaling, configuration, data layer and observability.

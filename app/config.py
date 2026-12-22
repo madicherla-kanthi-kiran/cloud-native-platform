@@ -24,6 +24,13 @@ class Settings:
     rate_limit_capacity: int = _env_int("RATE_LIMIT_CAPACITY", 600)
     rate_limit_refill_per_second: int = _env_int(
         "RATE_LIMIT_REFILL_PER_SECOND", 100)
+    # How long an Idempotency-Key is remembered (see app.idempotency).
+    # 24h matches common payment-API practice; the entry cap bounds
+    # memory if clients mint endless unique keys.
+    idempotency_ttl_seconds: int = _env_int(
+        "IDEMPOTENCY_TTL_SECONDS", 86_400)
+    idempotency_max_entries: int = _env_int(
+        "IDEMPOTENCY_MAX_ENTRIES", 10_000)
 
 
 settings = Settings()
